@@ -505,8 +505,10 @@ local function hookGamepadWorldMapKeybinds(self)
                     sound = SOUNDS.GAMEPAD_MENU_FORWARD
                 })
             end
-            KEYBIND_STRIP:RemoveKeybindButtonGroup(descriptor)
-            KEYBIND_STRIP:AddKeybindButtonGroup(descriptor)
+            if descriptor then
+                KEYBIND_STRIP:RemoveKeybindButtonGroup(descriptor)
+                KEYBIND_STRIP:AddKeybindButtonGroup(descriptor)
+            end
         end
         return true
     end
