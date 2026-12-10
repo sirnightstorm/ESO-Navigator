@@ -52,6 +52,11 @@ mkstr("NAVIGATOR_MENU_ADDHOUSEBOOKMARK", "Aggiungi residenza principale ai prefe
 mkstr("NAVIGATOR_MENU_REMOVEBOOKMARK", "Rimuovi preferito")
 mkstr("NAVIGATOR_MENU_MOVEBOOKMARKUP", "Sposta su")
 mkstr("NAVIGATOR_MENU_MOVEBOOKMARKDOWN", "Sposta giù")
+--mkstr("NAVIGATOR_MENU_ADDNOTE", "Add Note")
+--mkstr("NAVIGATOR_MENU_EDITNOTE", "Edit Note")
+--mkstr("NAVIGATOR_NOTE_DIALOG_TITLE", "Bookmark Note")
+--mkstr("NAVIGATOR_NOTE_DIALOG_TEXT", "Note for <<1>>") -- 1:destination
+--mkstr("NAVIGATOR_NOTE_NOT_BOOKMARKED", "Couldn't find that bookmark to attach a note to")
 --mkstr("NAVIGATOR_MENU_PLAYERS", "Players")
 --mkstr("NAVIGATOR_MENU_GUILDTRADERS", "Guild Traders")
 --mkstr("NAVIGATOR_MENU_TREASUREMAPS_SURVEYS", "Treasure Maps & Surveys")

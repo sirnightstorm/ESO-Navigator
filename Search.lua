@@ -7,6 +7,10 @@ local fzy = Nav.fzy
 
 Search.candidates = {}
 
+-- Score given to a candidate that matches only on its bookmark note.
+-- Kept low so that name matches are always listed first.
+local NOTE_MATCH_SCORE = 0.1
+
 local function match(searchName, searchTerm)
     if fzy.has_match(searchTerm, searchName, nil) then
         local _, s = fzy.positions(searchTerm, searchName, nil)
@@ -23,12 +27,27 @@ local function matchComparison(x,y)
 	return x.searchName < y.searchName -- Nav.SearchName(x.node.name) < Nav.SearchName(y.node.name)
 end
 
+--- True if every word of the search term appears somewhere in the note (plain, case-insensitive)
+local function noteMatches(noteText, searchTerm)
+    local found = false
+    for word in string.lower(searchTerm):gmatch("%S+") do
+        if not noteText:find(word, 1, true) then
+            return false
+        end
+        found = true
+    end
+    return found
+end
+
 function Search:AddCandidates(list)
+    local hasBookmarks = #Nav.saved.bookmarks > 0
     for i = 1, #list do
         local node = list[i]
         local searchName = Nav.SearchName(node.originalName or node.name)
         searchName = searchName:gsub("^@", "") -- remove '@' prefix
-        table.insert(self.candidates, { searchName = searchName, node = node })
+        local note = hasBookmarks and Nav.Bookmarks:getNote(node) or nil
+        local noteText = note and string.lower(Utils.SimplifyAccents(note)) or nil
+        table.insert(self.candidates, { searchName = searchName, node = node, noteText = noteText })
     end
 end
 
@@ -40,6 +59,10 @@ function Search:Execute(searchTerm)
     for i = 1, #self.candidates do
         local candidate = self.candidates[i]
         local matchLevel = searchTerm ~= "" and match(candidate.searchName, searchTerm) or 1.0
+        if matchLevel <= 0 and candidate.noteText and noteMatches(candidate.noteText, searchTerm) then
+            -- No match on the name, but the bookmark's note matches
+            matchLevel = NOTE_MATCH_SCORE
+        end
         if matchLevel > 0 then
             matchLevel = matchLevel * candidate.node:GetWeight()
             candidate.match = matchLevel

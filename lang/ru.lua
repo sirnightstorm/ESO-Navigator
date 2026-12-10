@@ -52,6 +52,11 @@ mkstr("NAVIGATOR_MENU_ADDHOUSEBOOKMARK", "Добавить закладку ос
 mkstr("NAVIGATOR_MENU_REMOVEBOOKMARK", "Удалить закладку")
 mkstr("NAVIGATOR_MENU_MOVEBOOKMARKUP", "Переместить закладку вверх")
 mkstr("NAVIGATOR_MENU_MOVEBOOKMARKDOWN", "Переместить закладку вниз")
+--mkstr("NAVIGATOR_MENU_ADDNOTE", "Add Note")
+--mkstr("NAVIGATOR_MENU_EDITNOTE", "Edit Note")
+--mkstr("NAVIGATOR_NOTE_DIALOG_TITLE", "Bookmark Note")
+--mkstr("NAVIGATOR_NOTE_DIALOG_TEXT", "Note for <<1>>") -- 1:destination
+--mkstr("NAVIGATOR_NOTE_NOT_BOOKMARKED", "Couldn't find that bookmark to attach a note to")
 --mkstr("NAVIGATOR_MENU_PLAYERS", "Players")
 --mkstr("NAVIGATOR_MENU_GUILDTRADERS", "Guild Traders")
 --mkstr("NAVIGATOR_MENU_TREASUREMAPS_SURVEYS", "Treasure Maps & Surveys")

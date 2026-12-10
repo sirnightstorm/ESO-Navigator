@@ -36,9 +36,20 @@ function Tooltip:New(node, control)
         o:AddPlayerInfo()
     end
 
+    o:AddNote()
     o:AddActions()
 
     return o
+end
+
+--- Shows the player's bookmark note (if the location is bookmarked and has one)
+function Tooltip:AddNote()
+    local note = Nav.Bookmarks:getNote(self.node)
+    if note then
+        local r, g, b = ZO_HIGHLIGHT_TEXT:UnpackRGB()
+        self.tooltip:AddLine(note, "", r, g, b, TOPLEFT, MODIFY_TEXT_TYPE_NONE, TEXT_ALIGN_LEFT, true)
+        ZO_Tooltip_AddDivider(self.tooltip)
+    end
 end
 
 function Tooltip:AddPOIInfo()

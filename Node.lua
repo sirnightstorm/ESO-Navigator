@@ -92,6 +92,9 @@ function Node:GetTagList()
     local tagList = {}
     if Nav.mainTab.currentView ~= "treasureMaps" and Nav.mainTab.currentView ~= "guildTraders" and Nav.Bookmarks:contains(self) then
         table.insert(tagList, "{bookmark}")
+        if Nav.Bookmarks:getNote(self) then
+            table.insert(tagList, "{note}")
+        end
     end
     return tagList
 end

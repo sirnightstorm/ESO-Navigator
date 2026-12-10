@@ -249,6 +249,24 @@ function MapTab:SetupHintRow(control, data, selected, selectedDuringRebuild, ena
     control:GetNamedChild("Label"):SetColor(ZO_DISABLED_TEXT:UnpackRGBA())
 end
 
+local MAX_NOTE_ROW_LENGTH = 40
+
+--- A short, single-line version of a note for use under a row's name
+local function shortNote(note)
+    note = note:gsub("%s+", " ")
+    if #note <= MAX_NOTE_ROW_LENGTH then
+        return note
+    end
+    local cut = MAX_NOTE_ROW_LENGTH
+    -- don't cut in the middle of a multi-byte character
+    while cut > 0 do
+        local b = note:byte(cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut - 1
+    end
+    return note:sub(1, cut) .. "..."
+end
+
 function MapTab:BuildCategory(category)
     local collapsed = self.collapsedCategories[category.id] and true or false
     local list = category.list
@@ -311,6 +329,12 @@ function MapTab:BuildCategory(category)
             entryData:SetDataSource(data)
             if data.node:GetSuffix() ~= "" then
                 entryData:AddSubLabel(data.node:GetSuffix())
+            end
+            if category.id == "bookmarks" then
+                local note = Nav.Bookmarks:getNote(data.node)
+                if note then
+                    entryData:AddSubLabel(shortNote(note))
+                end
             end
 
             local overlayIcon, _ = data.node:GetOverlayIcon(true)

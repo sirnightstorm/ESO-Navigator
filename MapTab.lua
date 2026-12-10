@@ -85,6 +85,12 @@ end
 function MapTab:AddStandardMenuItems(menu, data)
     if data.dataEntry.categoryId == "bookmarks" then
         local yPad = 12
+        local hasNote = Nav.Bookmarks:getNote(data.node) ~= nil
+        menu:AddItem(GetString(hasNote and NAVIGATOR_MENU_EDITNOTE or NAVIGATOR_MENU_ADDNOTE), function()
+            self.menuOpen = false
+            Nav.Bookmarks:ShowNoteDialog(data.node)
+        end, yPad)
+        yPad = 0
         if data.indexInCategory > 1 then
             menu:AddItem(GetString(NAVIGATOR_MENU_MOVEBOOKMARKUP), function()
                 Nav.Bookmarks:Move(data.node, -1)
