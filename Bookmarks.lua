@@ -3,8 +3,157 @@ local Bookmarks = Nav.Bookmarks or {
     hasRunFixup = false
 }
 
+local NOTE_DIALOG_NAME = "NAVIGATOR_EDIT_BOOKMARK_NOTE"
+local GAMEPAD_NOTE_DIALOG_NAME = "NAVIGATOR_GAMEPAD_EDIT_BOOKMARK_NOTE"
+local MAX_NOTE_LENGTH = 200
+
+-- Gamepad dialog state: the note text as typed so far (kept in step with the edit box,
+-- as the game's own note dialog does) and the edit box control itself
+local gamepadNoteText = ""
+local gamepadNoteEditBox = nil
+
+local function getDialogText(dialog)
+    if ZO_Dialogs_GetEditBoxText then
+        return ZO_Dialogs_GetEditBoxText(dialog)
+    end
+    local editBox = dialog:GetNamedChild("EditBox")
+    return editBox and editBox:GetText() or ""
+end
+
+--- Registers the (keyboard) dialog used to add or edit a bookmark's note
+function Bookmarks:RegisterNoteDialog()
+    ZO_Dialogs_RegisterCustomDialog(NOTE_DIALOG_NAME, {
+        canQueue = true,
+        title = { text = NAVIGATOR_NOTE_DIALOG_TITLE },
+        mainText = { text = NAVIGATOR_NOTE_DIALOG_TEXT },
+        editBox = {
+            textType = TEXT_TYPE_ALL,
+            specialCharacters = {},
+            maxInputCharacters = MAX_NOTE_LENGTH,
+        },
+        buttons = {
+            {
+                keybind = "DIALOG_PRIMARY",
+                text = SI_DIALOG_ACCEPT,
+                callback = function(dialog)
+                    local node = dialog.data and dialog.data.node
+                    if node then
+                        Bookmarks:setNote(node, getDialogText(dialog))
+                        zo_callLater(function() Nav.callback:FireCallbacks("Refresh") end, 10)
+                    end
+                end,
+            },
+            {
+                keybind = "DIALOG_NEGATIVE",
+                text = SI_DIALOG_CANCEL,
+            },
+        },
+    })
+end
+
+--- Registers the gamepad version of the note dialog. It follows the layout of the game's own
+--- "edit note" dialog: a text field entry, then a Save entry.
+function Bookmarks:RegisterGamepadNoteDialog()
+    local function releaseDialog()
+        ZO_Dialogs_ReleaseDialogOnButtonPress(GAMEPAD_NOTE_DIALOG_NAME)
+    end
+
+    local function focusEditBox()
+        if gamepadNoteEditBox then
+            gamepadNoteEditBox:TakeFocus()
+        end
+    end
+
+    local function saveNote(dialog)
+        local node = dialog.data and dialog.data.node
+        if node then
+            -- Prefer what the edit box holds; fall back to the text remembered from the box's
+            -- change events in case the box has been emptied in the meantime
+            local text = gamepadNoteEditBox and gamepadNoteEditBox:GetText() or ""
+            if text == "" then
+                text = gamepadNoteText
+            end
+            Bookmarks:setNote(node, text)
+        end
+        releaseDialog()
+        zo_callLater(function() Nav.callback:FireCallbacks("Refresh") end, 10)
+    end
+
+    ZO_Dialogs_RegisterCustomDialog(GAMEPAD_NOTE_DIALOG_NAME, {
+        gamepadInfo = {
+            dialogType = GAMEPAD_DIALOGS.PARAMETRIC,
+        },
+        canQueue = true,
+        blockDialogReleaseOnPress = true, -- Cancel and Save release the dialog themselves
+        title = { text = NAVIGATOR_NOTE_DIALOG_TITLE },
+        mainText = { text = NAVIGATOR_NOTE_DIALOG_TEXT },
+        setup = function(dialog)
+            dialog:setupFunc()
+        end,
+        parametricList = {
+            {
+                template = "ZO_Gamepad_GenericDialog_Parametric_TextFieldItem",
+                templateData = {
+                    nameField = true,
+                    textChangedCallback = function(control)
+                        gamepadNoteText = control:GetText()
+                    end,
+                    callback = focusEditBox,
+                    setup = function(control, data, selected)
+                        if control.highlight then
+                            control.highlight:SetHidden(not selected)
+                        end
+                        local editBox = control.editBoxControl
+                        if editBox then
+                            gamepadNoteEditBox = editBox
+                            editBox.textChangedCallback = data.textChangedCallback
+                            editBox:SetMaxInputChars(MAX_NOTE_LENGTH)
+                            -- The list can set this entry up again at any time, so always
+                            -- put back what has been typed so far
+                            editBox:SetText(gamepadNoteText)
+                        end
+                    end,
+                },
+            },
+            {
+                template = "ZO_GamepadMenuEntryTemplate",
+                templateData = {
+                    text = GetString(SI_DIALOG_ACCEPT),
+                    setup = ZO_SharedGamepadEntry_OnSetup,
+                    callback = saveNote,
+                    visible = true,
+                },
+            },
+        },
+        buttons = {
+            {
+                -- Runs the callback of the highlighted entry: start typing, or save
+                keybind = "DIALOG_PRIMARY",
+                text = SI_GAMEPAD_SELECT_OPTION,
+                callback = function(dialog)
+                    local data = dialog.entryList:GetTargetData()
+                    if data and data.callback then
+                        data.callback(dialog)
+                    end
+                end,
+            },
+            {
+                keybind = "DIALOG_NEGATIVE",
+                text = SI_DIALOG_CANCEL,
+                callback = releaseDialog,
+            },
+        },
+    })
+end
+
 function Bookmarks:init()
     Nav.saved.bookmarks = Nav.saved.bookmarks or {}
+    self:RegisterNoteDialog()
+    -- Guarded so that a problem with the gamepad dialog can never stop the add-on from loading
+    local ok, err = pcall(function() self:RegisterGamepadNoteDialog() end)
+    if not ok then
+        Nav.logWarning("Bookmarks:init: gamepad note dialog not registered: %s", tostring(err))
+    end
 end
 
 function Bookmarks:getIndex(node)
@@ -83,13 +232,69 @@ function Bookmarks:contains(node)
     return self:getIndex(node) ~= nil
 end
 
+--- Returns the note attached to a bookmarked node, or nil if it has none
+function Bookmarks:getNote(node)
+    local i = self:getIndex(node)
+    local entry = i and Nav.saved.bookmarks[i]
+    if entry and entry.note and entry.note ~= "" then
+        return entry.note
+    end
+    return nil
+end
+
+--- Sets (or, given empty text, clears) the note on a bookmarked node.
+--- Returns false if the node isn't bookmarked.
+function Bookmarks:setNote(node, text)
+    local i = self:getIndex(node)
+    if not i then
+        return false
+    end
+    text = Nav.Utils.trim(text or "")
+    if text == "" then
+        text = nil
+    end
+    Nav.saved.bookmarks[i].note = text
+    return true
+end
+
+--- Opens the add/edit note dialog for a bookmarked node
+function Bookmarks:ShowNoteDialog(node)
+    if not self:contains(node) then
+        Nav.logWarning("Bookmarks:ShowNoteDialog: '%s' is not a bookmark", tostring(node.name))
+        ZO_Alert(UI_ALERT_CATEGORY_ERROR, SOUNDS.NEGATIVE_CLICK, GetString(NAVIGATOR_NOTE_NOT_BOOKMARKED))
+        return
+    end
+    local existingNote = self:getNote(node) or ""
+
+    if IsInGamepadPreferredMode() then
+        gamepadNoteText = existingNote
+        gamepadNoteEditBox = nil
+        -- Make sure an earlier, unfinished note dialog can't stop this one from appearing
+        ZO_Dialogs_ReleaseDialog(GAMEPAD_NOTE_DIALOG_NAME)
+        -- Slight delay: this is normally called from the gamepad Actions dialog, which is still closing.
+        -- (Deliberately not in a pcall, so a problem is reported with a full stack trace.)
+        zo_callLater(function()
+            ZO_Dialogs_ShowGamepadDialog(GAMEPAD_NOTE_DIALOG_NAME, { node = node },
+                    { mainTextParams = { node:GetName() } })
+        end, 50)
+        return
+    end
+
+    ZO_Dialogs_ShowDialog(NOTE_DIALOG_NAME, { node = node }, {
+        mainTextParams = { node:GetName() },
+        initialEditText = existingNote,
+    })
+end
+
 function Bookmarks:Move(node, offset)
     if not self.hasRunFixup then self:FixUp() end
 
     local index = self:getIndex(node) --node = Nav.saved.bookmarks[index]
     if index then
-        table.remove(Nav.saved.bookmarks, index)
-        table.insert(Nav.saved.bookmarks, index + offset, node)
+        -- Move the saved entry itself (not the node), so any note travels with it
+        local list = Nav.saved.bookmarks
+        local entry = table.remove(list, index)
+        table.insert(list, index + offset, entry)
     else
         Nav.logWarning("Bookmarks:Move: can't find index for '%s'", node.name)
     end
@@ -125,6 +330,7 @@ function Bookmarks:getBookmarks()
             local node = Nav.PlayerHouseNode:New({
                 name = entry.playerHouse,
                 userID = entry.playerHouse,
+                playerHouse = entry.playerHouse, -- lets getIndex() find this bookmark again
                 suffix = entry.nickname and zo_strformat(GetString(SI_TOOLTIP_COLLECTIBLE_NICKNAME), entry.nickname)
                                          or GetString(SI_HOUSING_PRIMARY_RESIDENCE_HEADER),
                 known = true
@@ -144,11 +350,11 @@ function Bookmarks:FixUp()
 
         if entry.userID and entry.action == "house" then
             -- Other player's house - recreate
-            Nav.saved.bookmarks[i] = { playerHouse = entry.userID }
+            Nav.saved.bookmarks[i] = { playerHouse = entry.userID, note = entry.note }
             i = i + 1
         elseif entry.zoneId and entry.poiIndex then
             -- POI - recreate
-            Nav.saved.bookmarks[i] = { poi = { zoneId = entry.zoneId, poiIndex = entry.poiIndex } }
+            Nav.saved.bookmarks[i] = { poi = { zoneId = entry.zoneId, poiIndex = entry.poiIndex }, note = entry.note }
             i = i + 1
         elseif (entry.zoneId and Nav.Locations:getZone(entry.zoneId)) or
                 (entry.nodeIndex and Nav.Locations:GetNode(entry.nodeIndex, true)) or

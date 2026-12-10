@@ -52,6 +52,11 @@ mkstr("NAVIGATOR_TRAVEL_TO_ZONE", "Se rendre à <<1>>") -- 1:Zone
 --mkstr("NAVIGATOR_MENU_REMOVEBOOKMARK", "Remove Bookmark")
 --mkstr("NAVIGATOR_MENU_MOVEBOOKMARKUP", "Move Bookmark up")
 --mkstr("NAVIGATOR_MENU_MOVEBOOKMARKDOWN", "Move Bookmark down")
+--mkstr("NAVIGATOR_MENU_ADDNOTE", "Add Note")
+--mkstr("NAVIGATOR_MENU_EDITNOTE", "Edit Note")
+--mkstr("NAVIGATOR_NOTE_DIALOG_TITLE", "Bookmark Note")
+--mkstr("NAVIGATOR_NOTE_DIALOG_TEXT", "Note for <<1>>") -- 1:destination
+--mkstr("NAVIGATOR_NOTE_NOT_BOOKMARKED", "Couldn't find that bookmark to attach a note to")
 mkstr("NAVIGATOR_MENU_PLAYERS", "Joueurs")
 mkstr("NAVIGATOR_MENU_GUILDTRADERS", "Marchands de guilde")
 mkstr("NAVIGATOR_MENU_TREASUREMAPS_SURVEYS", "Carte au trésor & Repérages")
