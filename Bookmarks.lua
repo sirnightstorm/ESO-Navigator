@@ -125,6 +125,7 @@ function Bookmarks:getBookmarks()
             local node = Nav.PlayerHouseNode:New({
                 name = entry.playerHouse,
                 userID = entry.playerHouse,
+                playerHouse = entry.playerHouse, -- lets getIndex() find this bookmark again
                 suffix = entry.nickname and zo_strformat(GetString(SI_TOOLTIP_COLLECTIBLE_NICKNAME), entry.nickname)
                                          or GetString(SI_HOUSING_PRIMARY_RESIDENCE_HEADER),
                 known = true
